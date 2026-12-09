@@ -128,7 +128,28 @@
 				'click': 'editOptions',
 				'click .edit-options': 'editOptions',
 				'click .item-clone': 'cloneItem',
-				'click .item-delete': 'removeItem'
+				'click .item-delete': 'removeItem',
+				'mouseenter': 'prefetchOptions',
+				'mouseleave': 'cancelPrefetchOptions'
+			},
+			prefetchOptions: function() {
+				// Pointer resting on the element: build its options panel now, so the
+				// click opens it from the cache instead of waiting ~1 s on the server.
+				if (this._prefetchTimer || fw.isEmpty(this.initOptions.modalOptions)
+					|| !fw.options || !fw.options.fetchHtml || !fw.options.fetchHtml.prefetch) {
+					return;
+				}
+
+				var view = this;
+
+				this._prefetchTimer = setTimeout(function () {
+					view._prefetchTimer = 0;
+					fw.options.fetchHtml.prefetch(view.initOptions.modalOptions, view.model.get('atts'), { remote_tabs: true });
+				}, 150);
+			},
+			cancelPrefetchOptions: function() {
+				clearTimeout(this._prefetchTimer);
+				this._prefetchTimer = 0;
 			},
 			lazyInitModal: function() {
 				this.lazyInitModal = function(){}; // must be called only once

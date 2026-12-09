@@ -7,13 +7,14 @@
 
 /* Deterministic toolbar order so "Insert Section" sits BEFORE Templates
    regardless of which add-on script appends first. History keeps order:-1. */
-.fw-builder-header-tools > .insert-section-container { order: 1; }
+.fw-builder-header-tools > .insert-section-container { order: 1; display: inline-flex; align-items: center; }
 .fw-builder-header-tools > .template-container       { order: 2; }
 .fw-builder-header-tools > .section-sorter-container { order: 3; }
 
 .insert-section-container .insert-section-btn {
 	display: inline-flex;
 	align-items: center;
+	line-height: 17px;
 	gap: 3px;
 	text-decoration: none;
 	cursor: pointer;
