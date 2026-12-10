@@ -128,9 +128,20 @@ if ( ! function_exists( 'fw_pb_localize_cached' ) ) :
 		$json = wp_json_encode( $file_data );
 		unset( $file_data );
 
+		/**
+		 * Filters whether large builder data is served from a cacheable file in
+		 * uploads/unysonplus/builder-data/ instead of being printed inline. Return
+		 * false to force the classic inline wp_localize_script() for this script.
+		 *
+		 * @param bool   $use_file Whether to serve the data as a cacheable file (default true).
+		 * @param string $handle   The registered script the data is attached to.
+		 * @param string $name     The global JS variable name the data is assigned to.
+		 */
+		$use_file = apply_filters( 'fw:ext:page-builder:localize_cached', true, $handle, $name );
+
 		if ( ! is_string( $json ) || ! function_exists( 'fw_upw_uploads_dir' )
 			|| ! ( $wp_scripts instanceof WP_Scripts ) || ! isset( $wp_scripts->registered[ $handle ] )
-			|| ! apply_filters( 'fw:ext:page-builder:localize_cached', true, $handle, $name )
+			|| ! $use_file
 		) {
 			wp_localize_script( $handle, $name, $data );
 			return;
@@ -156,13 +167,17 @@ if ( ! function_exists( 'fw_pb_localize_cached' ) ) :
 					return;
 				}
 			}
+		}
 
-			// Older versions of this variable: remove those not touched for a day
-			// (a page opened just before the change may still be loading one).
-			foreach ( (array) glob( $dir['path'] . '/' . $name . '-*.js' ) as $old ) {
-				if ( $old !== $path && @filemtime( $old ) < time() - DAY_IN_SECONDS ) {
-					@unlink( $old );
-				}
+		// Sweep older versions of this variable on every edit-screen request, not
+		// only when a new hash is written: a site whose builder data has settled,
+		// or one that flips back to a hash whose file still exists, would otherwise
+		// never prune. Keep the current file and any touched within the last day (a
+		// page opened just before the data changed may still be loading its copy).
+		// At most one glob + a few filemtime() calls per request, admin-side only.
+		foreach ( (array) glob( $dir['path'] . '/' . $name . '-*.js' ) as $old ) {
+			if ( $old !== $path && @filemtime( $old ) < time() - DAY_IN_SECONDS ) {
+				@unlink( $old );
 			}
 		}
 
