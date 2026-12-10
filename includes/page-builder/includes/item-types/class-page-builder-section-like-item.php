@@ -135,7 +135,7 @@ abstract class Page_Builder_Section_Like_Item extends Page_Builder_Item {
 				true
 			);
 
-			wp_localize_script(
+			( function_exists( 'fw_pb_localize_cached' ) ? 'fw_pb_localize_cached' : 'wp_localize_script' )(
 				$handle,
 				str_replace( '-', '_', $handle . '_data' ),
 				$shortcode_instance->get_item_data()

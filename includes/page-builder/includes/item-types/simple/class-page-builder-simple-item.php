@@ -95,13 +95,13 @@ class Page_Builder_Simple_Item extends Page_Builder_Item
 				unset($hash_counts, $hashed);
 			}
 
-			wp_localize_script(
+			( function_exists( 'fw_pb_localize_cached' ) ? 'fw_pb_localize_cached' : 'wp_localize_script' )(
 				$this->get_builder_type() . '_item_type_' . $this->get_type(),
 				str_replace('-', '_', $this->get_builder_type()) . '_item_type_' . $this->get_type() . '_data',
 				$builder_data
 			);
 
-			wp_localize_script(
+			( function_exists( 'fw_pb_localize_cached' ) ? 'fw_pb_localize_cached' : 'wp_localize_script' )(
 				$this->get_builder_type() . '_item_type_' . $this->get_type(),
 				str_replace('-', '_', $this->get_builder_type()) . '_item_type_' . $this->get_type() . '_shared_options',
 				array('subtrees' => $shared_subtrees)

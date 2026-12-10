@@ -71,3 +71,118 @@ function fw_ext_page_builder_get_post_content($post) {
         return fw_ext('page-builder')->_get_post_content($access_key, $post);
 }
 
+
+if ( ! function_exists( 'fw_pb_localize_blank_unique_ids' ) ) :
+	/**
+	 * For fw_pb_localize_cached(): blank every random id the `unique` option
+	 * type made for this request (32 hex characters: any `unique_id`, and any
+	 * such value inside `default_values`) and record its path.
+	 */
+	function fw_pb_localize_blank_unique_ids( $node, $path, &$paths ) {
+		if ( ! is_array( $node ) ) {
+			return $node;
+		}
+
+		foreach ( $node as $key => $value ) {
+			$in_defaults = in_array( 'default_values', $path, true );
+
+			if ( ( 'unique_id' === $key || $in_defaults ) && is_string( $value ) && preg_match( '/^[0-9a-f]{32}$/', $value ) ) {
+				$node[ $key ] = '';
+				$paths[]      = array_merge( $path, array( $key ) );
+			} elseif ( is_array( $value ) ) {
+				$node[ $key ] = fw_pb_localize_blank_unique_ids( $value, array_merge( $path, array( $key ) ), $paths );
+			}
+		}
+
+		return $node;
+	}
+endif;
+
+if ( ! function_exists( 'fw_pb_localize_cached' ) ) :
+	/**
+	 * wp_localize_script() for large builder data, served as a cacheable file.
+	 *
+	 * The page builder's item data (every element's option definitions, several
+	 * MB) used to be printed inline into every edit screen, so it was downloaded
+	 * again on each page open. This writes `var <name> = <json>;` once to
+	 * uploads/unysonplus/builder-data/<name>-<hash>.js and enqueues it as a
+	 * dependency of $handle: the browser and any CDN cache it, and the hash in
+	 * the name changes whenever the data does. The variable exists before the
+	 * handle's script runs, exactly as with wp_localize_script(), so readers are
+	 * unchanged. Falls back to wp_localize_script() if the file cannot be written.
+	 *
+	 * @param string $handle Registered script that reads the variable.
+	 * @param string $name   Global JS variable name.
+	 * @param mixed  $data
+	 */
+	function fw_pb_localize_cached( $handle, $name, $data ) {
+		global $wp_scripts;
+
+		// `unique` options default to a random id on every request, so they
+		// would change the file on every page load. Blank them in the file and
+		// give each a fresh random id in the browser, before $handle runs: the
+		// same per-page-load ids as before, and the file stays the same.
+		$unique_paths = array();
+		$file_data    = fw_pb_localize_blank_unique_ids( $data, array(), $unique_paths );
+
+		$json = wp_json_encode( $file_data );
+		unset( $file_data );
+
+		if ( ! is_string( $json ) || ! function_exists( 'fw_upw_uploads_dir' )
+			|| ! ( $wp_scripts instanceof WP_Scripts ) || ! isset( $wp_scripts->registered[ $handle ] )
+			|| ! apply_filters( 'fw:ext:page-builder:localize_cached', true, $handle, $name )
+		) {
+			wp_localize_script( $handle, $name, $data );
+			return;
+		}
+
+		$dir  = fw_upw_uploads_dir( 'builder-data' );
+		$hash = substr( md5( $json ), 0, 12 );
+		$file = $name . '-' . $hash . '.js';
+		$path = $dir['path'] . '/' . $file;
+
+		if ( ! file_exists( $path ) ) {
+			if ( ! wp_mkdir_p( $dir['path'] ) ) {
+				wp_localize_script( $handle, $name, $data );
+				return;
+			}
+
+			$tmp = $path . '.' . uniqid( '', true ) . '.tmp';
+
+			if ( false === @file_put_contents( $tmp, 'var ' . $name . ' = ' . $json . ';' ) || ! @rename( $tmp, $path ) ) {
+				@unlink( $tmp );
+				if ( ! file_exists( $path ) ) {
+					wp_localize_script( $handle, $name, $data );
+					return;
+				}
+			}
+
+			// Older versions of this variable: remove those not touched for a day
+			// (a page opened just before the change may still be loading one).
+			foreach ( (array) glob( $dir['path'] . '/' . $name . '-*.js' ) as $old ) {
+				if ( $old !== $path && @filemtime( $old ) < time() - DAY_IN_SECONDS ) {
+					@unlink( $old );
+				}
+			}
+		}
+
+		$data_handle = $handle . '-data-' . $name;
+
+		wp_register_script( $data_handle, $dir['url'] . '/' . $file, array(), null, true );
+
+		if ( $unique_paths ) {
+			wp_add_inline_script(
+				$data_handle,
+				'(function(d,p){function r(){var s="",i;for(i=0;i<32;i++)s+=(Math.random()*16|0).toString(16);return s}'
+				. 'p.forEach(function(k){var o=d,i;for(i=0;i<k.length-1;i++){if(!o||typeof o!=="object")return;o=o[k[i]]}'
+				. 'if(o&&typeof o==="object"&&o[k[k.length-1]]==="")o[k[k.length-1]]=r()})})(window[' . wp_json_encode( $name ) . '],'
+				. wp_json_encode( $unique_paths ) . ');',
+				'after'
+			);
+		}
+
+		if ( ! in_array( $data_handle, $wp_scripts->registered[ $handle ]->deps, true ) ) {
+			$wp_scripts->registered[ $handle ]->deps[] = $data_handle;
+		}
+	}
+endif;
