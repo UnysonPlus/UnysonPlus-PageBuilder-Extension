@@ -246,10 +246,38 @@ class FW_Option_Type_Page_Builder extends FW_Option_Type_Builder
 			)
 		);
 
-		// Insert Section — Divi-style prebuilt-layout inserter. Adds an "Insert
-		// Section" toolbar link (before Templates) that opens a modal of predefined
-		// column layouts; picking one appends a section pre-filled with those
-		// columns to the end of the page. Editor-only.
+		// The Library — the one window the toolbar's "Library" link opens. Layouts (below),
+		// Templates, Effects and Shortcodes each add themselves to it as a tab. Editor-only.
+		wp_enqueue_style(
+			'fw-option-type-' . $this->get_type() . '-library',
+			$static_uri . '/css/library.css',
+			array( 'fw-option-type-' . $this->get_type(), 'dashicons' ),
+			$version
+		);
+
+		wp_enqueue_script(
+			'fw-option-type-' . $this->get_type() . '-library',
+			$static_uri . '/js/library.js',
+			array( 'jquery', 'fw-events' ),
+			$version,
+			true
+		);
+
+		wp_localize_script(
+			'fw-option-type-' . $this->get_type() . '-library',
+			'_fw_page_builder_library',
+			array(
+				'l10n' => array(
+					'title'  => __( 'Library', 'fw' ),
+					'close'  => __( 'Close', 'fw' ),
+					'search' => __( 'Search…', 'fw' ),
+				),
+			)
+		);
+
+		// Insert Section — the Library's "Layouts" tab: predefined column layouts;
+		// picking one appends a section pre-filled with those columns to the end of
+		// the page. Its own toolbar link opens the Library on that tab. Editor-only.
 		wp_enqueue_style(
 			'fw-option-type-' . $this->get_type() . '-insert-section',
 			$static_uri . '/css/insert-section.css',
@@ -260,7 +288,7 @@ class FW_Option_Type_Page_Builder extends FW_Option_Type_Builder
 		wp_enqueue_script(
 			'fw-option-type-' . $this->get_type() . '-insert-section',
 			$static_uri . '/js/insert-section.js',
-			array( 'jquery', 'fw-events', 'fw-section-like-factory' ),
+			array( 'jquery', 'fw-events', 'fw-section-like-factory', 'fw-option-type-' . $this->get_type() . '-library' ),
 			$version,
 			true
 		);
@@ -271,7 +299,8 @@ class FW_Option_Type_Page_Builder extends FW_Option_Type_Builder
 			array(
 				'l10n' => array(
 					'link'       => __( 'Insert Section', 'fw' ),
-					'title'      => __( 'Insert Section', 'fw' ),
+					'tab'        => __( 'Layouts', 'fw' ),
+					'hint'       => __( 'Pick a column layout. It is added to the end of your page as an empty section, ready to fill.', 'fw' ),
 					'newSection' => __( 'New Section', 'fw' ),
 					'close'      => __( 'Close', 'fw' ),
 					'equal'       => __( 'Equal Columns', 'fw' ),
@@ -382,6 +411,14 @@ class FW_Option_Type_Page_Builder extends FW_Option_Type_Builder
 		$layout_tab = __( 'Layout Elements', 'fw' );
 		if ( isset( $thumbnails[ $layout_tab ] ) && is_array( $thumbnails[ $layout_tab ] ) ) {
 			uksort( $thumbnails[ $layout_tab ], array( $this, 'sort_layout_elements_helper' ) );
+		}
+
+		// An element whose config sets 'first_in_tab' leads its tab; the rest stay alphabetical.
+		foreach ( fw_ext( 'shortcodes' )->get_builder_data() as $item ) {
+			if ( empty( $item['first_in_tab'] ) || ! isset( $thumbnails[ $item['tab'] ][ $item['title'] ] ) ) {
+				continue;
+			}
+			$thumbnails[ $item['tab'] ] = array( $item['title'] => $thumbnails[ $item['tab'] ][ $item['title'] ] ) + $thumbnails[ $item['tab'] ];
 		}
 	}
 

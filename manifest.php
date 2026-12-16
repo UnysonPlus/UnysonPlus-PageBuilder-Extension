@@ -10,7 +10,7 @@ $manifest['description'] = __(
     'fw'
 );
 
-$manifest['version']     = '1.7.30';
+$manifest['version']     = '1.7.31';
 $manifest['display']     = true;
 $manifest['standalone']  = true;
 
@@ -46,6 +46,13 @@ $manifest['requirements'] = array(
 /**
  * Changelog
  * -----------------------------------------------------------------------------
+ * 1.7.31 - The Library window. The builder toolbar had one link per library; now a single "Library"
+ *         link opens one window with a tab for each: Layouts (the former Insert Section window),
+ *         Templates, Effects and Shortcodes, sharing one search box. It reopens on the last tab
+ *         used. "Insert Section" stays as a shortcut to Layouts. Extensions add their own tab with
+ *         window.upwLibrary.add( data, tab ), see static/js/library.js. Also new: an element whose
+ *         page_builder config sets 'first_in_tab' leads its tab in the element list.
+ *
  * 1.7.16 - Element menu: a second hide, "Hide completely", alongside "Hide on <device>". The two
  *         differ in kind, not just in degree. "Hide on <device>" puts a class on the wrapper, so
  *         the element still ships to the browser and is hidden with CSS at that breakpoint --

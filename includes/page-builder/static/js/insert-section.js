@@ -1,9 +1,10 @@
 /**
  * Insert Section — a prebuilt-layout inserter for the page builder.
  *
- * Adds an "Insert Section" link to the builder header toolbar (before Templates)
- * that opens a modal whose TABS are the layout categories. Clicking a layout
- * appends a new section, pre-filled with those columns, to the END of the page.
+ * The "Layouts" tab of the Library window (library.js), plus an "Insert Section" link in the
+ * builder header toolbar that opens the window straight on it. Its filters are the layout
+ * categories. Clicking a layout appends a new section, pre-filled with those columns, to the
+ * END of the page.
  *
  * Insertion is the same primitive the Templates "Add From Library" uses:
  *   builder.rootItems.add({ type:'section', _items:[ {type:'column', width, …}, … ] })
@@ -264,7 +265,6 @@
 
 		var builder = data.builder;
 		var $headerTools = data.$headerTools;
-		var $modal = null;
 
 		// Only offer a category whose section type is registered (e.g. the Masonry
 		// Section shortcode could be disabled), so we never insert a broken item.
@@ -274,7 +274,8 @@
 			} );
 		}
 
-		function renderModal() {
+		/** Draw the layouts into their tab of the Library window. */
+		function renderLayouts( $pane, library ) {
 			var cats = availableCatalog();
 			var tabs = '', panels = '';
 
@@ -312,53 +313,35 @@
 					'" data-panel="' + i + '"><div class="upb-is-grid">' + grid + '</div></div>';
 			}
 
-			$modal = $(
-				'<div class="upb-is-overlay" role="dialog" aria-modal="true" aria-label="' +
-					escapeHtml( l10n.title || 'Insert Section' ) + '">' +
-					'<div class="upb-is-modal">' +
-						'<div class="upb-is-head">' +
-							'<h2>' + escapeHtml( l10n.title || 'Insert Section' ) + '</h2>' +
-							'<button type="button" class="upb-is-close" aria-label="' +
-								escapeHtml( l10n.close || 'Close' ) + '">&times;</button>' +
-						'</div>' +
-						'<div class="upb-is-tabs">' + tabs + '</div>' +
-						'<div class="upb-is-body">' + panels + '</div>' +
-					'</div>' +
-				'</div>'
+			$pane.html(
+				'<div class="upb-is-tabs">' + tabs + '</div>' +
+				'<div class="upb-is-body">' + panels + '</div>'
 			);
 
-			$modal.on( 'click', '.upb-is-tab', function () {
+			$pane.on( 'click', '.upb-is-tab', function () {
 				var t = $( this ).attr( 'data-tab' );
-				$modal.find( '.upb-is-tab' ).removeClass( 'is-active' );
+				$pane.find( '.upb-is-tab' ).removeClass( 'is-active' );
 				$( this ).addClass( 'is-active' );
-				$modal.find( '.upb-is-panel' ).removeClass( 'is-active' );
-				$modal.find( '.upb-is-panel[data-panel="' + t + '"]' ).addClass( 'is-active' );
-				$modal.find( '.upb-is-body' ).scrollTop( 0 );
+				$pane.find( '.upb-is-panel' ).removeClass( 'is-active' );
+				$pane.find( '.upb-is-panel[data-panel="' + t + '"]' ).addClass( 'is-active' );
+				$pane.find( '.upb-is-body' ).scrollTop( 0 );
 			} );
 
-			$modal.on( 'click', function ( ev ) { if ( ev.target === $modal[ 0 ] ) { close(); } } );
-			$modal.find( '.upb-is-close' ).on( 'click', close );
-
-			$modal.on( 'click', '.upb-is-card', function () {
+			$pane.on( 'click', '.upb-is-card', function () {
 				var cat = cats[ + $( this ).attr( 'data-cat' ) ];
 				var layout = cat.layouts[ + $( this ).attr( 'data-layout' ) ];
 				builder.rootItems.add( buildTree( cat, layout ) ); // append to end
-				close();
+				library.close();
 			} );
-
-			$( 'body' ).append( $modal );
 		}
 
-		function open() {
-			if ( ! $modal ) { renderModal(); }
-			$modal.addClass( 'is-open' );
-			$( document ).on( 'keydown.upbIs', function ( ev ) { if ( ev.keyCode === 27 ) { close(); } } );
-		}
-
-		function close() {
-			if ( $modal ) { $modal.removeClass( 'is-open' ); }
-			$( document ).off( 'keydown.upbIs' );
-		}
+		var library = window.upwLibrary.add( data, {
+			id: 'layouts',
+			label: l10n.tab || 'Layouts',
+			order: 10,
+			hint: l10n.hint || '',
+			mount: renderLayouts
+		} );
 
 		setTimeout( function () {
 			var $link = $(
@@ -372,7 +355,7 @@
 			$headerTools.removeClass( 'fw-hidden' ).append( $link );
 			$link.find( '.insert-section-btn' ).on( 'click', function ( ev ) {
 				ev.preventDefault();
-				open();
+				library.open( 'layouts' );
 			} );
 		} , 0);
 

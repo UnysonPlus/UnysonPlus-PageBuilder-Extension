@@ -1,0 +1,111 @@
+/* The Library: one window, one tab per library (Layouts, Templates, Effects, Shortcodes).
+   This file styles the window and evens out what the libraries draw inside it; each library
+   keeps the styles of its own cards. */
+
+/* ---- Toolbar link ------------------------------------------------------- */
+.fw-builder-header-tools > .upw-lib-container { order: 0; display: inline-flex; align-items: center; }
+.upw-lib-container .upw-lib-btn { display: inline-flex; align-items: center; gap: 3px; line-height: 17px; text-decoration: none; cursor: pointer; }
+.upw-lib-container .upw-lib-btn .dashicons { font-size: 16px; width: 16px; height: 16px; line-height: 16px; }
+.upw-lib-container .upw-lib-btn:hover { text-decoration: underline; }
+
+/* ---- Window ------------------------------------------------------------- */
+body.upw-lib-open { overflow: hidden; }
+.upw-lib[hidden], .upw-lib [hidden] { display: none !important; }
+.upw-lib {
+	position: fixed;
+	inset: 0;
+	z-index: 160000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(15, 23, 42, .55);
+}
+.upw-lib__window {
+	display: flex;
+	flex-direction: column;
+	width: min(1180px, 100%);
+	height: min(820px, 100%); /* fixed, so changing tab never moves the window */
+	background: #fff;
+	border-radius: 10px;
+	box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+	overflow: hidden;
+}
+.upw-lib__head { display: flex; align-items: stretch; gap: 20px; flex: none; min-height: 58px; padding: 0 14px 0 22px; border-bottom: 1px solid #e2e4e7; }
+.upw-lib__head h2 { align-self: center; margin: 0; padding: 0; font-size: 18px; line-height: 1.2; font-weight: 700; color: #1d2327; text-transform: none; letter-spacing: normal; }
+.upw-lib__tabs { display: flex; gap: 2px; overflow-x: auto; }
+.upw-lib__tabs.is-single { display: none; }
+.upw-lib__tab { appearance: none; border: 0; border-bottom: 3px solid transparent; background: none; padding: 3px 14px 0; font: inherit; font-size: 14px; font-weight: 600; color: #50575e; white-space: nowrap; cursor: pointer; }
+.upw-lib__tab:hover { color: #1d2327; }
+.upw-lib__tab.is-active { color: var(--fw-accent, #2271b1); border-bottom-color: var(--fw-accent, #2271b1); }
+.upw-lib .upw-lib__tab.upw-lib__tab:focus-visible { box-shadow: none; outline: 2px solid var(--fw-accent, #2271b1); outline-offset: -6px; border-radius: 6px; }
+.upw-lib input[type=search].upw-lib__search { align-self: center; width: 250px; height: 34px; min-height: 34px; margin: 0 0 0 auto; padding: 0 10px; font-size: 13px; line-height: normal; }
+.upw-lib__close { align-self: center; appearance: none; border: 0; background: none; padding: 2px 8px 4px; font-size: 26px; line-height: 1; color: #646970; border-radius: 6px; cursor: pointer; }
+.upw-lib__search[hidden] + .upw-lib__close { margin-left: auto; }
+.upw-lib__close:hover, .upw-lib__close:focus-visible { background: #f0f0f1; color: #1d2327; }
+
+.upw-lib__pane { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.upw-lib__hint { flex: none; margin: 0; padding: 14px 22px 0; font-size: 13px; line-height: 1.5; color: #50575e; }
+.upw-lib__content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+/* ---- The same filter row in every tab ----------------------------------- */
+.upw-lib .upb-is-tabs,
+.upw-lib .upw-fxl__chips,
+.upw-lib .upw-tplp__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; padding: 12px 22px 14px; background: #fff; border-bottom: 1px solid #e2e4e7; overflow: visible; }
+.upw-lib .upb-is-tab,
+.upw-lib .upw-fxl__chip,
+.upw-lib .upw-tplp__kind { appearance: none; height: auto; margin: 0; padding: 5px 13px; border: 1px solid #c3c4c7; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 500; line-height: 1.4; color: #3c434a; box-shadow: none; cursor: pointer; }
+.upw-lib .upb-is-tab:hover,
+.upw-lib .upw-fxl__chip:hover,
+.upw-lib .upw-tplp__kind:hover { border-color: #8c8f94; color: #1d2327; }
+.upw-lib .upb-is-tab.is-active,
+.upw-lib .upw-fxl__chip.is-on,
+.upw-lib .upw-tplp__kind.is-active { background: #1d2327; border-color: #1d2327; color: #fff; }
+.upw-lib .upb-is-tab:focus-visible,
+.upw-lib .upw-fxl__chip:focus-visible,
+.upw-lib .upw-tplp__kind:focus-visible { outline: 2px solid var(--fw-accent, #2271b1); outline-offset: 2px; }
+
+/* ---- Layouts ------------------------------------------------------------ */
+.upw-lib .upb-is-body { flex: 1 1 auto; min-height: 0; }
+
+/* ---- Templates ---------------------------------------------------------- */
+.upw-lib .upw-tplp { width: auto; height: auto; flex: 1 1 auto; min-height: 0; border-radius: 0; box-shadow: none; }
+.upw-lib .upw-tplp__kinds { flex-wrap: wrap; height: auto; gap: 6px; padding: 0; background: none; }
+.upw-lib .upw-tplp__sep { width: 1px; height: 20px; margin: 0 6px; background: #dcdcde; }
+.upw-lib .upw-tplp__body { padding: 18px 22px 24px; }
+.upw-lib .upw-tplp__light { position: fixed; z-index: 160010; }
+
+/* ---- Effects ------------------------------------------------------------ */
+.upw-lib .upw-fxl__panel { width: auto; max-height: none; flex: 1 1 auto; min-height: 0; border-radius: 0; box-shadow: none; }
+.upw-lib .upw-fxl__grid { padding: 18px 22px 24px; }
+
+/* ---- Shortcodes --------------------------------------------------------- */
+.upw-lib .upw-scl-modal { width: auto; height: auto; max-height: none; flex: 1 1 auto; min-height: 0; margin-top: 14px; border-top: 1px solid #e2e4e7; border-radius: 0; box-shadow: none; }
+.upw-lib .upw-scl-body { padding: 4px 22px 18px; }
+.upw-lib .upw-scl-btn:not(.upw-scl-btn--ghost):not(.upw-scl-btn--danger) { background: var(--fw-accent, #2271b1); }
+.upw-lib .upw-scl-btn:not(.upw-scl-btn--danger) { border-color: var(--fw-accent, #2271b1); border-radius: 6px; }
+.upw-lib .upw-scl-btn--ghost, .upw-lib .upw-scl-link, .upw-lib .upw-scl-d-demo, .upw-lib .upw-scl-d-icon .dashicons { color: var(--fw-accent, #2271b1); }
+.upw-lib .upw-scl-btn:not(.upw-scl-btn--danger):not([disabled]):hover { filter: brightness(.92); }
+.upw-lib .upw-scl-card.is-selected { border-color: var(--fw-accent, #2271b1); box-shadow: 0 0 0 1px var(--fw-accent, #2271b1); }
+.upw-lib .upw-scl-bar, .upw-lib .upw-scl-msg { padding-left: 22px; padding-right: 22px; }
+
+.upw-lib__none { margin: 0; padding: 40px 22px; text-align: center; color: #646970; }
+
+@media (max-width: 960px) {
+	.upw-lib { padding: 12px; }
+	.upw-lib__head { flex-wrap: wrap; gap: 0 12px; padding: 10px 12px 0 16px; }
+	.upw-lib__head h2 { order: 1; }
+	.upw-lib input[type=search].upw-lib__search { order: 2; width: auto; flex: 1 1 140px; max-width: 260px; }
+	.upw-lib__close { order: 3; }
+	.upw-lib__tabs { order: 4; flex: 1 0 100%; height: 44px; }
+}
+@media (max-width: 782px) {
+	.upw-lib { padding: 0; }
+	.upw-lib__window { height: 100%; border-radius: 0; }
+	.upw-lib .upw-tplp__sep { display: none; }
+	.upw-lib .upw-tplp__replacewrap { margin-left: 0; }
+	.upw-lib .upw-scl-layout { flex-direction: column; overflow-y: auto; }
+	.upw-lib .upw-scl-browse { flex: none; }
+	.upw-lib .upw-scl-body { overflow: visible; }
+	.upw-lib .upw-scl-detail { order: -1; flex: none; width: auto; border-left: 0; border-bottom: 1px solid #e2e4e7; overflow: visible; }
+}
