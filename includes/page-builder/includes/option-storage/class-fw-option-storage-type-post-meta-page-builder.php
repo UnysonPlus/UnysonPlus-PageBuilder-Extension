@@ -58,6 +58,16 @@ class FW_Option_Storage_Type_Post_Meta_Page_Builder extends FW_Option_Storage_Ty
 				return $value;
 			} else {
 				$meta_value['builder_active'] = $value['builder_active'];
+				/**
+				 * Filters a page's saved layout (JSON) as it is read, before missing option values are filled in: for
+				 * the page itself, the page builder and the Live Editor alike.
+				 *
+				 * @since 1.7.32
+				 *
+				 * @param string $json
+				 * @param int    $post_id
+				 */
+				$meta_value['json'] = apply_filters( 'fw:ext:page-builder:stored-json', $meta_value['json'], $post_id );
 				return $meta_value;
 			}
 		} else {
