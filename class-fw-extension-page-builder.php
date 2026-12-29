@@ -106,6 +106,11 @@ class FW_Extension_Page_Builder extends FW_Extension {
 		add_action( 'fw_post_options_update', array( $this, '_action_fw_post_options_update' ), 11, 3 );
 		add_action( 'fw_admin_enqueue_scripts:post', array( $this, '_action_enqueue_shortcodes_admin_scripts' ) );
 
+		if ( is_admin() ) {
+			add_action( 'edit_form_after_title', array( $this, '_action_lighten_editor_content' ), 999 );
+			add_action( 'edit_form_after_editor', array( $this, '_action_restore_editor_content' ), 0 );
+		}
+
 		/** @since 1.6.15 */
 		if ( ! is_admin() ) {
 			add_action( 'rest_api_init', array( $this, '_rest_api_init' ) );
@@ -113,6 +118,40 @@ class FW_Extension_Page_Builder extends FW_Extension {
 			// Late priority so the builder extension's static.php (which
 			// registers the handle) has already run in this same action.
 			add_action( 'wp_enqueue_scripts', array( $this, '_action_maybe_enqueue_bootstrap_3_legacy' ), 20 );
+		}
+	}
+
+	/** @var array|null [ WP_Post, original content ] while the classic editor box is printed */
+	private $editor_content_swap = null;
+
+	/**
+	 * On a page whose builder is on, the classic editor box (hidden behind the builder) was filled
+	 * with the whole page as shortcode text: 1.2 MB on a 30-section page, 1.6 MB once escaped, and
+	 * nothing reads it. Switching to the WordPress editor empties the box (editor_integration.js,
+	 * fixOnFirstShowOrHide), and saving with the builder on writes post_content again from the
+	 * builder JSON. So the box gets the same small marker the preview button uses instead, only
+	 * while the editor is printed; the post object gets its content back right after, for the
+	 * boxes below that read it.
+	 *
+	 * @internal
+	 */
+	public function _action_lighten_editor_content( $post ) {
+		if ( ! $post instanceof WP_Post || ! post_type_supports( $post->post_type, $this->supports_feature_name ) ) {
+			return;
+		}
+		$data = fw_get_db_post_option( $post->ID, $this->get_option_key() );
+		if ( empty( $data['builder_active'] ) || ! isset( $data['json'] ) || strlen( (string) $post->post_content ) < 20000 ) {
+			return;
+		}
+		$this->editor_content_swap = array( $post, $post->post_content );
+		$post->post_content        = '<!-- ' . md5( (string) $data['json'] ) . ' -->';
+	}
+
+	/** @internal */
+	public function _action_restore_editor_content() {
+		if ( $this->editor_content_swap ) {
+			$this->editor_content_swap[0]->post_content = $this->editor_content_swap[1];
+			$this->editor_content_swap                  = null;
 		}
 	}
 
